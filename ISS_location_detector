@@ -1,0 +1,23 @@
+# Get your ip-based location
+MYLOC=$(curl -s ipinfo.io/loc)
+
+# Get ISS location in decimal degrees
+ISSLOC=$(dig where-is-the-iss.dedyn.io LOC +short | \
+awk '{lat=$1+$2/60+$3/3600; if($4=="S")lat=-lat; lon=$5+$6/60+$7/3600; if($8=="W")lon=-lon; printf "%.6f,%.6f",lat,lon;}')
+
+# Calculate distance and print message
+python3 -c "
+from math import radians, sin, cos, sqrt, atan2
+lat1, lon1 = map(float, '$MYLOC'.split(','))
+lat2, lon2 = map(float, '$ISSLOC'.split(','))
+R = 6371
+dlat = radians(lat2 - lat1)
+dlon = radians(lon2 - lon1)
+a = sin(dlat/2)**2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon/2)**2
+c = 2 * atan2(sqrt(a), sqrt(1-a))
+distance = R * c
+if distance < 2000:
+    print(f'The distance between you and the ISS is roughly {distance:.2f} km. You can see the ISS as it\\'s above your sky horizon!')
+else:
+    print(f'The distance between you and the ISS is roughly {distance:.2f} km. You can\\'t see the ISS now :(')
+"
